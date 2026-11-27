@@ -85,16 +85,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
             try {
                 const formData = new FormData();
+                formData.append("access_key", "570748ca-8496-4104-887f-59bdcd1c9630");
+                formData.append("from_name", "Portfolio Contact Form");
                 formData.append("name", name);
                 formData.append("email", email);
-                formData.append("_replyto", email);
-                formData.append("_subject", subject ? `Portfolio Contact: ${subject}` : "New Portfolio Message");
-                formData.append("subject", subject);
+                formData.append("replyto", email);
+                formData.append("subject", subject ? `Portfolio Contact: ${subject}` : "New Portfolio Message");
                 formData.append("message", message);
-                formData.append("_captcha", "false");
-                formData.append("_template", "table");
 
-                const response = await fetch("https://formsubmit.co/ajax/meermdsaif@gmail.com", {
+                const response = await fetch("https://api.web3forms.com/submit", {
                     method: "POST",
                     headers: {
                         "Accept": "application/json"
@@ -105,17 +104,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 const result = await response.json().catch(() => ({}));
 
-                if (response.ok && (result.success === "true" || result.success === true)) {
+                if (response.ok && result.success) {
                     if (formStatus) {
                         formStatus.textContent = "Message sent successfully! Thank you for reaching out.";
                         formStatus.style.color = "#4ade80";
                     }
                     contactForm.reset();
-                } else if (result.message && result.message.toLowerCase().includes("activation")) {
-                    if (formStatus) {
-                        formStatus.textContent = "Activation email sent to meermdsaif@gmail.com! Please check your inbox (or Spam) and click 'Activate Form' once.";
-                        formStatus.style.color = "#facc15";
-                    }
                 } else {
                     throw new Error(result.message || "Service temporarily busy");
                 }
