@@ -60,6 +60,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (contactForm) {
         const submitBtn = contactForm.querySelector(".submit-btn");
+        const originalBtnText = submitBtn ? submitBtn.textContent.trim() : "Send Message";
 
         contactForm.addEventListener("submit", async (e) => {
             e.preventDefault();
@@ -79,22 +80,27 @@ document.addEventListener("DOMContentLoaded", () => {
                 formStatus.style.color = "var(--sub-color)";
             }
 
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 10000);
+
             try {
+                const formData = new FormData();
+                formData.append("name", name);
+                formData.append("email", email);
+                formData.append("_replyto", email);
+                formData.append("_subject", subject ? `Portfolio Contact: ${subject}` : "New Portfolio Message");
+                formData.append("subject", subject);
+                formData.append("message", message);
+                formData.append("_captcha", "false");
+                formData.append("_template", "table");
+
                 const response = await fetch("https://formsubmit.co/ajax/meermdsaif@gmail.com", {
                     method: "POST",
                     headers: {
-                        "Content-Type": "application/json",
                         "Accept": "application/json"
                     },
-                    body: JSON.stringify({
-                        name,
-                        email,
-                        _replyto: email,
-                        _subject: subject ? `Portfolio Contact: ${subject}` : "New Portfolio Message",
-                        subject,
-                        message,
-                        _template: "table"
-                    })
+                    body: formData,
+                    signal: controller.signal
                 });
 
                 const result = await response.json().catch(() => ({}));
@@ -111,19 +117,30 @@ document.addEventListener("DOMContentLoaded", () => {
                         formStatus.style.color = "#facc15";
                     }
                 } else {
-                    throw new Error(result.message || "Failed to send message");
+                    throw new Error(result.message || "Service temporarily busy");
                 }
             } catch (err) {
                 if (formStatus) {
-                    formStatus.textContent = err?.message && err.message !== "Failed to fetch"
-                        ? err.message
-                        : "Failed to send message. Please email meermdsaif@gmail.com directly.";
+                    const isTimeout = err?.name === "AbortError";
+                    formStatus.textContent = isTimeout
+                        ? "Server took too long to respond. You can email directly at "
+                        : "Could not send right now. You can email directly at ";
                     formStatus.style.color = "#f87171";
+
+                    const mailLink = document.createElement("a");
+                    const mailSubject = encodeURIComponent(subject || "Portfolio Inquiry");
+                    const mailBody = encodeURIComponent(`Name: ${name}\nEmail: ${email}\n\n${message}`);
+                    mailLink.href = `mailto:meermdsaif@gmail.com?subject=${mailSubject}&body=${mailBody}`;
+                    mailLink.textContent = "meermdsaif@gmail.com";
+                    mailLink.style.color = "var(--sub-color)";
+                    mailLink.style.textDecoration = "underline";
+                    formStatus.appendChild(mailLink);
                 }
             } finally {
+                clearTimeout(timeoutId);
                 if (submitBtn) {
                     submitBtn.disabled = false;
-                    submitBtn.textContent = "Send Message ↗";
+                    submitBtn.textContent = originalBtnText;
                 }
             }
         });
